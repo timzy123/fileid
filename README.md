@@ -116,7 +116,5 @@ fileid/
 
 **Sotonwa Jonathan**  
 Cybersecurity Analyst (in training) | CS Student @ Ajayi Crowther University  
-[LinkedIn](www.linkedin.com/in/sotonwa-jonathan-9aa210412
-
-) · [TryHackMe](https://tryhackme.com/p/sotonwajonathan1)
+[LinkedIn](www.linkedin.com/in/sotonwa-timilehin-8b4a25411) · [TryHackMe](https://tryhackme.com/p/sotonwajonathan1)
 
