@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FILEID — Magic Number File Identifier</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #00ffc8;
+    --accent2: #7b61ff;
+    --warn: #ff6b35;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --mono: 'Space Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--display);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow blob */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -20%;
+    right: -10%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(123,97,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  .version {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 80px 0 60px;
+  }
+
+  .hero h1 {
+    font-size: clamp(52px, 8vw, 96px);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    margin-bottom: 24px;
+  }
+
+  .hero h1 span {
+    color: var(--accent);
+    display: block;
+  }
+
+  .hero p {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 520px;
+    letter-spacing: 0.02em;
+  }
+
+  /* Drop zone */
+  .drop-zone {
+    margin: 48px 0;
+    border: 1.5px dashed var(--border);
+    border-radius: 16px;
+    padding: 64px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(0,255,200,0.04) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .drop-zone:hover,
+  .drop-zone.dragover {
+    border-color: var(--accent);
+    background: #111118;
+  }
+
+  .drop-zone:hover::before,
+  .drop-zone.dragover::before {
+    opacity: 1;
+  }
+
+  .drop-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 24px;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface2);
+    transition: all 0.3s ease;
+    position: relative;
+  }
+
+  .drop-zone:hover .drop-icon,
+  .drop-zone.dragover .drop-icon {
+    border-color: var(--accent);
+    background: rgba(0,255,200,0.08);
+    transform: translateY(-4px);
+  }
+
+  .drop-icon svg {
+    width: 28px;
+    height: 28px;
+    stroke: var(--muted);
+    transition: stroke 0.3s;
+  }
+
+  .drop-zone:hover .drop-icon svg,
+  .drop-zone.dragover .drop-icon svg {
+    stroke: var(--accent);
+  }
+
+  .drop-zone h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .drop-zone p {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .drop-zone p span {
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  #file-input {
+    display: none;
+  }
+
+  /* Results area */
+  #results {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 80px;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: start;
+    animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .result-card.success::before { background: var(--accent); }
+  .result-card.error::before { background: var(--warn); }
+  .result-card.unknown::before { background: var(--muted); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-filename {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .result-description {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .result-size {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .result-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 6px 14px;
+    border-radius: 6px;
+    white-space: nowrap;
+    align-self: center;
+  }
+
+  .result-card.success .result-badge {
+    background: rgba(0, 255, 200, 0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,255,200,0.2);
+  }
+
+  .result-card.error .result-badge {
+    background: rgba(255, 107, 53, 0.1);
+    color: var(--warn);
+    border: 1px solid rgba(255,107,53,0.2);
+  }
+
+  .result-card.unknown .result-badge {
+    background: rgba(107, 107, 138, 0.1);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  /* Hex bytes preview */
+  .hex-preview {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    grid-column: 1 / -1;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    word-break: break-all;
+  }
+
+  .hex-preview .label {
+    color: var(--accent2);
+    margin-right: 10px;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+  }
+
+  .hex-byte {
+    display: inline-block;
+    margin-right: 4px;
+  }
+
+  .hex-byte.highlight {
+    color: var(--accent);
+  }
+
+  /* Clear button */
+  .clear-btn {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    background: transparent;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 20px;
+    transition: all 0.2s;
+  }
+
+  .clear-btn:hover {
+    color: var(--warn);
+    border-color: var(--warn);
+  }
+
+  .clear-btn.visible {
+    display: flex;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .stats-bar.visible {
+    display: flex;
+  }
+
+  .stat { display: flex; flex-direction: column; gap: 3px; }
+  .stat-val { color: var(--text); font-size: 18px; font-family: var(--display); font-weight: 600; }
+
+  /* Supported formats section */
+  .formats-section {
+    margin-bottom: 80px;
+    padding-top: 40px;
+    border-top: 1px solid var(--border);
+  }
+
+  .formats-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .format-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    color: var(--muted);
+    background: var(--surface);
+    cursor: default;
+    transition: all 0.2s;
+  }
+
+  .chip:hover {
+    border-color: var(--accent2);
+    color: var(--text);
+  }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .footer-right {
+    display: flex;
+    gap: 24px;
+  }
+
+  /* Multiple file drop animation */
+  .scanning-indicator {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 20px;
+  }
+
+  .scanning-indicator.visible {
+    display: flex;
+  }
+
+  .scan-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: scanDot 1.2s ease-in-out infinite;
+  }
+
+  .scan-dot:nth-child(2) { animation-delay: 0.2s; }
+  .scan-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes scanDot {
+    0%, 80%, 100% { transform: scale(0.4); opacity: 0.3; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">FILEID</div>
+    <div class="version">v1.0 — MAGIC NUMBERS</div>
+  </header>
+
+  <section class="hero">
+    <h1>Identify<span>Any File.</span></h1>
+    <p>// Drop files to inspect their binary signatures. No uploads. No servers. Everything runs locally in your browser using magic number detection — the same technique used by forensic tools.</p>
+  </section>
+
+  <div class="drop-zone" id="drop-zone">
+    <div class="drop-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4"/>
+        <polyline points="8 10 12 6 16 10"/>
+        <line x1="12" y1="6" x2="12" y2="18"/>
+      </svg>
+    </div>
+    <h2>Drop files here</h2>
+    <p>or <span id="browse-link">browse to upload</span> — supports any file type</p>
+    <input type="file" id="file-input" multiple>
+  </div>
+
+  <div class="scanning-indicator" id="scanning">
+    <div class="scan-dot"></div>
+    <div class="scan-dot"></div>
+    <div class="scan-dot"></div>
+    <span>READING SIGNATURES...</span>
+  </div>
+
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat"><span class="stat-val" id="stat-total">0</span><span>FILES SCANNED</span></div>
+    <div class="stat"><span class="stat-val" id="stat-identified">0</span><span>IDENTIFIED</span></div>
+    <div class="stat"><span class="stat-val" id="stat-unknown">0</span><span>UNKNOWN</span></div>
+    <div class="stat"><span class="stat-val" id="stat-size">0 B</span><span>TOTAL SIZE</span></div>
+  </div>
+
+  <button class="clear-btn" id="clear-btn">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+    CLEAR RESULTS
+  </button>
+
+  <div id="results"></div>
+
+  <section class="formats-section">
+    <div class="formats-label">// Supported Signatures</div>
+    <div class="format-chips" id="format-chips"></div>
+  </section>
+
+  <footer>
+    <span>FILEID — CLIENT-SIDE MAGIC NUMBER DETECTION</span>
+    <div class="footer-right">
+      <span>NO FILES LEAVE YOUR DEVICE</span>
+      <span>44 SIGNATURES</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+// FILE IDENTIFIER ENGINE — Ported from Python backend
+// ============================================================
+const SIGNATURES = [
+  // Images
+  [0, [0xFF,0xD8,0xFF], 'JPEG', 'JPEG image'],
+  [0, [0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A], 'PNG', 'PNG image'],
+  [0, [0x47,0x49,0x46,0x38,0x37,0x61], 'GIF', 'GIF image (87a)'],
+  [0, [0x47,0x49,0x46,0x38,0x39,0x61], 'GIF', 'GIF image (89a)'],
+  [0, [0x42,0x4D], 'BMP', 'Bitmap image'],
+  [0, [0x00,0x00,0x01,0x00], 'ICO', 'Icon file'],
+  [0, [0x52,0x49,0x46,0x46,0,0,0,0,0x57,0x45,0x42,0x50], 'WEBP', 'WebP image'], // special
+  // Documents
+  [0, [0x25,0x50,0x44,0x46], 'PDF', 'PDF document'],
+  [0, [0x50,0x4B,0x03,0x04], 'ZIP/OFFICE', 'ZIP archive or Office document'],
+  [0, [0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1], 'DOC/XLS/PPT', 'Microsoft Office document (old format)'],
+  [0, [0x7B,0x5C,0x72,0x74,0x66], 'RTF', 'Rich Text Format'],
+  // Archives
+  [0, [0x50,0x4B,0x05,0x06], 'ZIP', 'ZIP archive (empty)'],
+  [0, [0x50,0x4B,0x07,0x08], 'ZIP', 'ZIP archive (spanned)'],
+  [0, [0x52,0x61,0x72,0x21,0x1A,0x07,0x01,0x00], 'RAR', 'RAR archive (v5.0+)'],
+  [0, [0x1F,0x8B,0x08], 'GZIP', 'GZIP compressed file'],
+  [0, [0x42,0x5A,0x68], 'BZIP2', 'BZIP2 compressed file'],
+  [0, [0x37,0x7A,0xBC,0xAF,0x27,0x1C], '7Z', '7-Zip archive'],
+  [257, [0x75,0x73,0x74,0x61,0x72], 'TAR', 'TAR archive'],
+  // Audio
+  [0, [0x49,0x44,0x33], 'MP3', 'MP3 audio (with ID3)'],
+  [0, [0xFF,0xFB], 'MP3', 'MP3 audio'],
+  [0, [0xFF,0xF3], 'MP3', 'MP3 audio'],
+  [0, [0xFF,0xF2], 'MP3', 'MP3 audio'],
+  [0, [0x52,0x49,0x46,0x46], 'WAV/AVI', 'WAV or AVI file'], // special
+  [0, [0x66,0x4C,0x61,0x43], 'FLAC', 'FLAC audio'],
+  [0, [0x4F,0x67,0x67,0x53], 'OGG', 'OGG audio'],
+  [4, [0x66,0x74,0x79,0x70], 'M4A/MP4', 'M4A audio or MP4 video'],
+  // Video
+  [0, [0x00,0x00,0x00,0x14,0x66,0x74,0x79,0x70], 'MP4', 'MP4 video'],
+  [0, [0x00,0x00,0x00,0x18,0x66,0x74,0x79,0x70], 'MP4', 'MP4 video'],
+  [0, [0x00,0x00,0x00,0x1C,0x66,0x74,0x79,0x70], 'MP4', 'MP4 video'],
+  [0, [0x00,0x00,0x00,0x20,0x66,0x74,0x79,0x70], 'MP4', 'MP4 video'],
+  [0, [0x1A,0x45,0xDF,0xA3], 'MKV', 'Matroska video'],
+  [0, [0x46,0x4C,0x56], 'FLV', 'Flash video'],
+  // Executables
+  [0, [0x4D,0x5A], 'EXE', 'Windows executable'],
+  [0, [0x7F,0x45,0x4C,0x46], 'ELF', 'Linux/Unix executable'],
+  [0, [0xFE,0xED,0xFA,0xCE], 'MACH-O', 'macOS executable (32-bit)'],
+  [0, [0xFE,0xED,0xFA,0xCF], 'MACH-O', 'macOS executable (64-bit)'],
+  [0, [0xCF,0xFA,0xED,0xFE], 'MACH-O', 'macOS executable (reverse)'],
+  [0, [0x23,0x21], 'SCRIPT', 'Shell/interpreter script'],
+  // Database
+  [0, [0x53,0x51,0x4C,0x69,0x74,0x65,0x20,0x66,0x6F,0x72,0x6D,0x61,0x74,0x20,0x33], 'SQLITE', 'SQLite database'],
+  // Other
+  [0, [0x3C,0x3F,0x78,0x6D,0x6C], 'XML', 'XML document'],
+  [0, [0x3C,0x68,0x74,0x6D,0x6C], 'HTML', 'HTML document'],
+  [0, [0x3C,0x21,0x44,0x4F,0x43,0x54,0x59,0x50,0x45,0x20,0x68,0x74,0x6D,0x6C], 'HTML', 'HTML5 document'],
+  [0, [0x1F,0x9D], 'Z', 'Compressed file (compress)'],
+  [0, [0x1F,0xA0], 'Z', 'Compressed file (LZH)'],
+];
+
+const RIFF_WAVE = [0x57,0x41,0x56,0x45];
+const RIFF_AVI  = [0x41,0x56,0x49,0x20];
+const WEBP_SIG  = [0x57,0x45,0x42,0x50];
+
+function bytesMatch(header, offset, pattern) {
+  if (header.length < offset + pattern.length) return false;
+  for (let i = 0; i < pattern.length; i++) {
+    if (header[offset + i] !== pattern[i]) return false;
+  }
+  return true;
+}
+
+function isTextFile(bytes) {
+  if (bytes.length === 0) return false;
+  let printable = 0;
+  const check = Math.min(bytes.length, 512);
+  for (let i = 0; i < check; i++) {
+    const b = bytes[i];
+    if ((b >= 32 && b <= 126) || b === 9 || b === 10 || b === 13) printable++;
+  }
+  return (printable / check) >= 0.95;
+}
+
+function identifyBytes(header) {
+  for (const [offset, sig, fileType, description] of SIGNATURES) {
+    if (!bytesMatch(header, offset, sig)) continue;
+
+    if (fileType === 'WEBP') {
+      if (bytesMatch(header, 8, WEBP_SIG)) return { type: 'WEBP', description: 'WebP image' };
+      continue;
+    }
+    if (fileType === 'WAV/AVI') {
+      if (bytesMatch(header, 8, RIFF_WAVE)) return { type: 'WAV', description: 'WAV audio' };
+      if (bytesMatch(header, 8, RIFF_AVI))  return { type: 'AVI', description: 'AVI video' };
+      return { type: 'RIFF', description: 'RIFF container file' };
+    }
+    if (fileType === 'ZIP/OFFICE') {
+      return { type: 'ZIP/OFFICE', description: 'ZIP archive or Office document (DOCX/XLSX/PPTX)' };
+    }
+    return { type: fileType, description };
+  }
+
+  if (isTextFile(header)) return { type: 'TEXT', description: 'Plain text file' };
+  return { type: 'UNKNOWN', description: 'Unknown file type' };
+}
+
+function formatBytes(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  if (n < 1073741824) return (n/1048576).toFixed(1) + ' MB';
+  return (n/1073741824).toFixed(2) + ' GB';
+}
+
+function toHex(b) { return b.toString(16).toUpperCase().padStart(2,'0'); }
+
+// ============================================================
+// UI
+// ============================================================
+let results = [];
+let statsVisible = false;
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const browseLink = document.getElementById('browse-link');
+const resultsEl = document.getElementById('results');
+const clearBtn = document.getElementById('clear-btn');
+const statsBar = document.getElementById('stats-bar');
+const scanning = document.getElementById('scanning');
+
+browseLink.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('click', (e) => {
+  if (e.target !== browseLink) fileInput.click();
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+});
+
+clearBtn.addEventListener('click', () => {
+  results = [];
+  resultsEl.innerHTML = '';
+  clearBtn.classList.remove('visible');
+  statsBar.classList.remove('visible');
+  fileInput.value = '';
+});
+
+function handleFiles(files) {
+  if (!files.length) return;
+  scanning.classList.add('visible');
+  let processed = 0;
+  const newResults = [];
+
+  Array.from(files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const buf = new Uint8Array(e.target.result);
+      const identified = identifyBytes(buf);
+      const hexStr = Array.from(buf.slice(0, 16)).map(toHex);
+      newResults.push({ file, identified, hex: hexStr, buf });
+      processed++;
+      if (processed === files.length) {
+        scanning.classList.remove('visible');
+        newResults.forEach((r, i) => {
+          setTimeout(() => renderCard(r), i * 80);
+        });
+        results.push(...newResults);
+        updateStats();
+        clearBtn.classList.add('visible');
+        statsBar.classList.add('visible');
+      }
+    };
+    reader.readAsArrayBuffer(file.slice(0, 512));
+  });
+}
+
+function renderCard({ file, identified, hex }) {
+  const { type, description } = identified;
+  const isError = type === null;
+  const isUnknown = type === 'UNKNOWN';
+  const cls = isError ? 'error' : isUnknown ? 'unknown' : 'success';
+
+  const card = document.createElement('div');
+  card.className = `result-card ${cls}`;
+
+  // Highlight matching signature bytes
+  const KNOWN_TYPES = ['JPEG','PNG','GIF','BMP','ICO','WEBP','PDF','RTF','ZIP','RAR','GZIP','BZIP2','7Z','TAR','MP3','FLAC','OGG','MKV','FLV','EXE','ELF','MACH-O','SCRIPT','SQLITE','XML','HTML','WAV','AVI','MP4','M4A/MP4','TEXT','DOC/XLS/PPT','ZIP/OFFICE'];
+  const sigLen = isError || isUnknown ? 0 : Math.min(hex.length, 8);
+
+  const hexHtml = hex.map((b, i) =>
+    `<span class="hex-byte${i < sigLen && !isUnknown ? ' highlight' : ''}">${b}</span>`
+  ).join('');
+
+  card.innerHTML = `
+    <div>
+      <div class="result-filename">${escHtml(file.name)}</div>
+      <div class="result-description">${description}</div>
+      <div class="result-size">${formatBytes(file.size)}</div>
+      <div class="hex-preview"><span class="label">HEX</span>${hexHtml}</div>
+    </div>
+    <div class="result-badge">${type || 'ERR'}</div>
+  `;
+
+  resultsEl.appendChild(card);
+}
+
+function updateStats() {
+  const total = results.length;
+  const identified = results.filter(r => r.identified.type && r.identified.type !== 'UNKNOWN').length;
+  const unknown = results.filter(r => r.identified.type === 'UNKNOWN').length;
+  const totalSize = results.reduce((s, r) => s + r.file.size, 0);
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-identified').textContent = identified;
+  document.getElementById('stat-unknown').textContent = unknown;
+  document.getElementById('stat-size').textContent = formatBytes(totalSize);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ============================================================
+// Populate format chips
+// ============================================================
+const allTypes = [...new Set(SIGNATURES.map(s => s[2]).filter(t => !t.includes('/')))];
+const extra = ['DOCX','XLSX','PPTX','WAV','AVI','WEBP','TEXT'];
+const chips = [...new Set([...allTypes, ...extra])].sort();
+const chipsEl = document.getElementById('format-chips');
+chips.forEach(t => {
+  const c = document.createElement('div');
+  c.className = 'chip';
+  c.textContent = t;
+  chipsEl.appendChild(c);
+});
+</script>
+</body>
+</html>
